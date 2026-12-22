@@ -187,6 +187,10 @@ await runBars({
         const room = state.weightRoom(symbol);
         if (spend > room) spend = room;
         if (spend > cashLeft) spend = cashLeft;
+        // Impact guard: never pay more than ~40 bps of pool impact on a buy;
+        // scale the order down instead of chasing a thin pool.
+        const impact = state.impactBps(symbol, spend);
+        if (impact !== null && impact > 40n) spend = (spend * 40n) / impact;
         if (spend >= minNotional) {
           orders.push({ side: 'buy', symbol, notional_quote_units: spend, max_slippage_bps: MAX_SLIPPAGE_BPS });
           cashLeft -= spend;
